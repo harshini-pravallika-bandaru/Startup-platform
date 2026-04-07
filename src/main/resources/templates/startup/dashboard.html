@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Startup Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #0f0f1a; color: #fff; }
+        .navbar { background: #1a1a2e; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2a2a4a; }
+        .navbar h1 { color: #7c6ff7; font-size: 20px; }
+        .navbar .nav-right { display: flex; align-items: center; gap: 16px; font-size: 14px; color: #aaa; }
+        .navbar a { color: #7c6ff7; text-decoration: none; font-size: 14px; }
+        .main { max-width: 1100px; margin: 0 auto; padding: 32px 20px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 28px; }
+        .card { background: #1a1a2e; border-radius: 14px; padding: 24px; border: 1px solid #2a2a4a; }
+        .card h2 { font-size: 16px; color: #aaa; margin-bottom: 16px; font-weight: 500; }
+        .score-big { font-size: 56px; font-weight: 700; color: #7c6ff7; line-height: 1; }
+        .score-label { font-size: 13px; color: #888; margin-top: 6px; }
+        .grade-badge { display: inline-block; padding: 4px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; margin-top: 10px; }
+        .grade-A { background: #1a3a1a; color: #97c459; border: 1px solid #639922; }
+        .grade-B { background: #1a2a3a; color: #85b7eb; border: 1px solid #378add; }
+        .grade-C { background: #2a2a1a; color: #fac775; border: 1px solid #ba7517; }
+        .grade-D, .grade-F { background: #3a1a1a; color: #f09595; border: 1px solid #a32d2d; }
+        .blockchain-badge { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12px; color: #888; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: #639922; }
+        .explanation { font-size: 13px; color: #aaa; line-height: 1.7; white-space: pre-line; }
+        .stat-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #2a2a4a; font-size: 14px; }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-val { color: #7c6ff7; font-weight: 600; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        .form-group.full { grid-column: 1 / -1; }
+        label { font-size: 12px; color: #888; }
+        input, select { background: #0f0f1a; border: 1px solid #2a2a4a; border-radius: 8px; padding: 9px 12px; color: #fff; font-size: 13px; outline: none; transition: border 0.2s; }
+        input:focus, select:focus { border-color: #7c6ff7; }
+        select option { background: #1a1a2e; }
+        .btn-update { background: #7c6ff7; color: #fff; border: none; border-radius: 10px; padding: 12px 28px; font-size: 14px; cursor: pointer; margin-top: 16px; transition: background 0.2s; }
+        .btn-update:hover { background: #6a5de6; }
+        .alert { padding: 12px 16px; border-radius: 10px; margin-bottom: 20px; font-size: 13px; }
+        .alert-success { background: #1a3a1a; border: 1px solid #639922; color: #c0dd97; }
+        .alert-error { background: #3a1a1a; border: 1px solid #e24b4a; color: #f09595; }
+        .section-title { font-size: 18px; font-weight: 600; margin-bottom: 18px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th { text-align: left; color: #888; font-weight: 500; padding: 10px 12px; border-bottom: 1px solid #2a2a4a; }
+        td { padding: 12px; border-bottom: 1px solid #1a1a2e; }
+        tr:hover td { background: #1f1f35; }
+        .tx-hash { font-family: monospace; font-size: 11px; color: #7c6ff7; }
+        .empty { text-align: center; color: #555; padding: 32px; font-size: 14px; }
+    </style>
+</head>
+<body>
+<nav class="navbar">
+    <h1>StartupVault</h1>
+    <div class="nav-right">
+        <span th:text="${user.email}"></span>
+        <a th:href="@{/auth/logout}">Logout</a>
+    </div>
+</nav>
+
+<div class="main">
+    <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+    <!-- Top Stats -->
+    <div class="grid">
+        <!-- Prediction Score -->
+        <div class="card">
+            <h2>AI Success Prediction</h2>
+            <div th:if="${startup.successPredictionScore != null}">
+                <div class="score-big" th:text="${#numbers.formatDecimal(startup.successPredictionScore,1,1)} + '%'"></div>
+                <div class="score-label">Based on ML model (Random Forest + Gradient Boost)</div>
+                <div class="blockchain-badge">
+                    <div class="dot"></div>
+                    <span>Recorded on blockchain</span>
+                    <span th:if="${startup.blockchainTxHash != null}"
+                          th:text="'TX: ' + ${startup.blockchainTxHash?.substring(0, Math.min(startup.blockchainTxHash?.length() ?: 0, 20))} + '...'"
+                          class="tx-hash"></span>
+                </div>
+            </div>
+            <div th:if="${startup.successPredictionScore == null}">
+                <div style="color:#555; font-size:14px; margin-top:12px;">Fill in your profile below and click Update to calculate your score.</div>
+            </div>
+        </div>
+
+        <!-- Investment Summary -->
+        <div class="card">
+            <h2>Investment Summary</h2>
+            <div class="stat-row">
+                <span>Total Raised</span>
+                <span class="stat-val" th:text="'$' + ${#numbers.formatDecimal(startup.totalInvestedAmount ?: 0, 1, 2)}"></span>
+            </div>
+            <div class="stat-row">
+                <span>Total Investors</span>
+                <span class="stat-val" th:text="${startup.totalInvestors ?: 0}"></span>
+            </div>
+            <div class="stat-row">
+                <span>Industry</span>
+                <span class="stat-val" th:text="${startup.industryType != null ? startup.industryType.displayName : 'Not set'}"></span>
+            </div>
+            <div class="stat-row">
+                <span>Startup Name</span>
+                <span class="stat-val" th:text="${startup.startupName != null && !startup.startupName.isEmpty() ? startup.startupName : 'Not set'}"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Update Profile Form -->
+    <div class="card" style="margin-bottom: 28px;">
+        <h2 class="section-title">Update Profile &amp; Recalculate Prediction</h2>
+        <form th:action="@{/startup/update}" method="post" th:object="${startup}">
+            <div class="form-grid">
+                <div class="form-group full">
+                    <label>Startup Name</label>
+                    <input type="text" name="startupName" th:value="${startup.startupName}" placeholder="My Startup Inc."/>
+                </div>
+                <div class="form-group full">
+                    <label>Industry Type</label>
+                    <select name="industryType">
+                        <option value="">-- Select Industry --</option>
+                        <option th:each="ind : ${industries}"
+                                th:value="${ind.name()}"
+                                th:text="${ind.displayName}"
+                                th:selected="${startup.industryType == ind}">
+                        </option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Number of Founders</label>
+                    <input type="number" name="foundersCount" th:value="${startup.foundersCount}" min="1"/>
+                </div>
+                <div class="form-group">
+                    <label>Different Nationalities</label>
+                    <input type="number" name="foundersDifferentNationality" th:value="${startup.foundersDifferentNationality}" min="0"/>
+                </div>
+                <div class="form-group">
+                    <label>Entrepreneurial Background (count)</label>
+                    <input type="number" name="foundersEntrepreneurialBackground" th:value="${startup.foundersEntrepreneurialBackground}" min="0"/>
+                </div>
+                <div class="form-group">
+                    <label>Male Founders</label>
+                    <input type="number" name="foundersMaleCount" th:value="${startup.foundersMaleCount}" min="0"/>
+                </div>
+                <div class="form-group">
+                    <label>Female Founders</label>
+                    <input type="number" name="foundersFemaleCount" th:value="${startup.foundersFemaleCount}" min="0"/>
+                </div>
+                <div class="form-group">
+                    <label>Highest Degree (0=Other, 1=Masters, 2=PhD)</label>
+                    <input type="number" name="foundersDegree" th:value="${startup.foundersDegree}" min="0" max="2"/>
+                </div>
+
+                <div class="form-group">
+                    <label>Funding Rounds</label>
+                    <input type="number" name="roundCount" th:value="${startup.roundCount}" min="0"/>
+                </div>
+                <div class="form-group">
+                    <label>Total Investors</label>
+                    <input type="number" name="investorCount" th:value="${startup.investorCount}" min="0"/>
+                </div>
+                <div class="form-group">
+                    <label>Lead Investors</label>
+                    <input type="number" name="leadInvestorCount" th:value="${startup.leadInvestorCount}" min="0"/>
+                </div>
+                <div class="form-group">
+                    <label>Total Funding (USD)</label>
+                    <input type="number" name="totalFundingAmount" th:value="${startup.totalFundingAmount}" min="0" step="1000"/>
+                </div>
+                <div class="form-group">
+                    <label>Last Round Investors</label>
+                    <input type="number" name="lastRoundInvestorsCount" th:value="${startup.lastRoundInvestorsCount}" min="0"/>
+                </div>
+                <div class="form-group">
+                    <label>Last Raised Amount (USD)</label>
+                    <input type="number" name="lastRaisedAmount" th:value="${startup.lastRaisedAmount}" min="0" step="1000"/>
+                </div>
+                <div class="form-group">
+                    <label>Timelapse to 5th Year (months)</label>
+                    <input type="number" name="timelapseUntilFifthYear" th:value="${startup.timelapseUntilFifthYear}" min="0" step="0.1"/>
+                </div>
+                <div class="form-group">
+                    <label>Startup Age (years)</label>
+                    <input type="number" name="startupAge" th:value="${startup.startupAge}" min="0"/>
+                </div>
+
+                <div class="form-group">
+                    <label>LinkedIn Followers</label>
+                    <input type="number" name="linkedinFollowers" th:value="${startup.linkedinFollowers}" min="0"/>
+                </div>
+                <div class="form-group">
+                    <label>Twitter Followers</label>
+                    <input type="number" name="twitterFollowers" th:value="${startup.twitterFollowers}" min="0"/>
+                </div>
+                <div class="form-group">
+                    <label>Facebook Followers</label>
+                    <input type="number" name="facebookFollowers" th:value="${startup.facebookFollowers}" min="0"/>
+                </div>
+                <div class="form-group">
+                    <label>Employees on LinkedIn</label>
+                    <input type="number" name="employeesOnLinkedin" th:value="${startup.employeesOnLinkedin}" min="0"/>
+                </div>
+                <div class="form-group">
+                    <label>Trade Names Registered</label>
+                    <input type="number" name="tradeNamesCount" th:value="${startup.tradeNamesCount}" min="0"/>
+                </div>
+                <div class="form-group">
+                    <label>Patents / Inventions</label>
+                    <input type="number" name="inventionsCount" th:value="${startup.inventionsCount}" min="0"/>
+                </div>
+            </div>
+            <button type="submit" class="btn-update">Update &amp; Recalculate Prediction</button>
+        </form>
+    </div>
+
+    <!-- Investors Table -->
+    <div class="card">
+        <h2 class="section-title">Investors in Your Startup</h2>
+        <div th:if="${investments.empty}" class="empty">No investments yet.</div>
+        <table th:if="${!investments.empty}">
+            <thead>
+            <tr>
+                <th>Investor</th>
+                <th>Amount (USD)</th>
+                <th>Date</th>
+                <th>Blockchain TX</th>
+                <th>Status</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="inv : ${investments}">
+                <td th:text="${inv.investor.investorName ?: inv.investor.user.email}"></td>
+                <td th:text="'$' + ${#numbers.formatDecimal(inv.amount, 1, 2)}"></td>
+                <td th:text="${#temporals.format(inv.investmentDate, 'dd MMM yyyy')}"></td>
+                <td class="tx-hash" th:text="${inv.blockchainTxHash != null ? inv.blockchainTxHash.substring(0, Math.min(inv.blockchainTxHash.length(), 24)) + '...' : 'Pending'}"></td>
+                <td th:text="${inv.status}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>
